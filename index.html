@@ -188,20 +188,36 @@
   function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
   function tasksToday(){ return state.tasks[today()] || []; }
   function setToday(list){ state.tasks[today()]=list; save(); render(); }
-  function totalCompleted(){ return Object.values(state.tasks).flat().filter(t=>t.done).length; }
-  function todayEarned(){ return tasksToday().filter(t=>t.done).reduce((s,t)=>s+t.xp,0); }
+  function totalCompleted(){
+    return (state.history || []).length;
+  }
+  function todayEarned(){
+    return (state.history || [])
+        .filter(h => h.date === today())
+        .reduce((sum, h) => sum + h.xp, 0);
+  }
   function levelInfo(xp){ const level=Math.floor(xp/100)+1; return {level,within:xp%100,rank:level>=20?"Mythic":level>=10?"Elite":level>=5?"Veteran":level>=3?"Adept":"Novice"}; }
   function streakCount(){
-    const days=Object.keys(state.tasks).filter(d=>state.tasks[d].some(t=>t.done)).sort().reverse();
+    const days = [...new Set(
+        (state.history || []).map(h => h.date)
+    )].sort().reverse();
+
     if(!days.length) return 0;
-    let cursor=new Date(days[0]+"T12:00:00"), count=0;
-    const activeToday=days[0]===today();
-    if(!activeToday) cursor.setDate(cursor.getDate()-1);
+
+    let cursor = new Date(days[0] + "T12:00:00");
+    let count = 0;
+
+    const activeToday = days[0] === today();
+    if(!activeToday) cursor.setDate(cursor.getDate() - 1);
+
     for(const d of days){
-      const key=cursor.toLocaleDateString("en-CA");
-      if(d!==key) break;
-      count++; cursor.setDate(cursor.getDate()-1);
+        const key = cursor.toLocaleDateString("en-CA");
+        if(d !== key) break;
+
+        count++;
+        cursor.setDate(cursor.getDate() - 1);
     }
+
     return count;
   }
   function toast(msg){ const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800); }
