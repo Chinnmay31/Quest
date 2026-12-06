@@ -154,7 +154,7 @@
   const dateLabel = new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
   let state = load();
 
-  function fresh(){ return {xp:0, tasks:{}, createdAt:today(), lastActive:null}; }
+  function fresh(){ return {xp:0, tasks:{}, history:[], createdAt:today(), lastActive:null}; }
   function load(){
     try { const raw=localStorage.getItem(KEY); return raw ? {...fresh(),...JSON.parse(raw)} : fresh(); }
     catch { return fresh(); }
