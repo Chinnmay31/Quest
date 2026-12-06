@@ -156,8 +156,34 @@
 
   function fresh(){ return {xp:0, tasks:{}, history:[], historySeeded:false, createdAt:today(), lastActive:null}; }
   function load(){
-    try { const raw=localStorage.getItem(KEY); return raw ? {...fresh(),...JSON.parse(raw)} : fresh(); }
-    catch { return fresh(); }
+    try {
+        const raw = localStorage.getItem(KEY);
+        const data = raw ? {...fresh(), ...JSON.parse(raw)} : fresh();
+
+        if(!data.historySeeded){
+            data.history = data.history || [];
+
+            for(const [date, tasks] of Object.entries(data.tasks)){
+                for(const task of tasks){
+                    if(task.done){
+                        data.history.push({
+                            id: task.id,
+                            date,
+                            title: task.title,
+                            xp: task.xp
+                        });
+                    }
+                }
+            }
+
+            data.historySeeded = true;
+        }
+
+        return data;
+    }
+    catch {
+        return fresh();
+    }
   }
   function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
   function tasksToday(){ return state.tasks[today()] || []; }
