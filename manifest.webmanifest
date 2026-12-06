@@ -1,0 +1,18 @@
+{
+  "name": "QUEST OS - Real Life RPG",
+  "short_name": "QUEST OS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b101a",
+  "theme_color": "#101522",
+  "description": "Turn daily tasks into quests, XP and levels.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

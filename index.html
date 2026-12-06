@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101522">
+  <meta name="description" content="A personal RPG quest tracker. Turn daily tasks into XP and levels.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>QUEST OS</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0b101a; --panel:#131c2b; --panel2:#192437; --line:#2a3850;
+      --text:#edf3ff; --muted:#9aa9c1; --gold:#e8bd62; --cyan:#74d5d0;
+      --green:#85d6a0; --red:#e58b8b; --radius:18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 80% -10%, #24314a 0, transparent 42%),var(--bg); color:var(--text); }
+    button,input,select { font:inherit }
+    button { cursor:pointer }
+    .shell { width:min(760px,100%); margin:0 auto; padding:22px 16px 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .brand { display:flex; align-items:center; gap:11px; }
+    .sigil { width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#3a3440,#1d293d);border:1px solid #596078;color:var(--gold);font-size:22px; }
+    h1 { font-size:17px; letter-spacing:.16em; margin:0; }
+    .subbrand { color:var(--muted);font-size:11px;letter-spacing:.12em;margin-top:3px; }
+    .date-pill { color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:8px 11px;white-space:nowrap; }
+    .hero { background:linear-gradient(135deg,#1b2a40,#172033 65%,#272438); border:1px solid #35445e; border-radius:24px; padding:20px; box-shadow:0 16px 45px #0005; }
+    .hero-top { display:flex;justify-content:space-between;align-items:flex-start;gap:12px; }
+    .eyebrow { color:#aabbd4;font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:700; }
+    .level { font-size:36px;font-weight:800;letter-spacing:-.04em;margin:5px 0 0; }
+    .rank { color:var(--gold);font-size:13px;font-weight:650;margin-top:2px; }
+    .emblem { font-size:42px; filter:drop-shadow(0 4px 12px #0008); }
+    .xp-row { display:flex;justify-content:space-between;align-items:center;margin:19px 0 8px;font-size:12px;color:#c4d0e2; }
+    .xp-row strong { color:var(--text);font-size:13px; }
+    .bar { height:10px;background:#39465b;border-radius:20px;overflow:hidden; }
+    .bar > span { display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f6df9e);border-radius:20px;transition:width .25s ease; }
+    .next { color:#9eacc1;font-size:11px;margin-top:8px; }
+    .stats { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:13px 0 22px; }
+    .stat { background:#111a29;border:1px solid var(--line);border-radius:15px;padding:12px; }
+    .stat .n { font-size:20px;font-weight:750; }
+    .stat .l { color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-top:3px; }
+    .section-head { display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 2px 11px; }
+    h2 { margin:0;font-size:16px;letter-spacing:.01em; }
+    .small { color:var(--muted);font-size:11px; }
+    .panel { background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px; }
+    .quest-list { display:grid;gap:9px; }
+    .quest { display:flex;align-items:center;gap:11px;background:var(--panel2);border:1px solid #293950;border-radius:14px;padding:12px; }
+    .check { width:25px;height:25px;flex:0 0 25px;border-radius:8px;border:1px solid #60718c;background:#111a29;color:#0c1522;display:grid;place-items:center;font-weight:900; }
+    .quest.done .check { background:var(--green);border-color:var(--green); }
+    .quest-main { min-width:0;flex:1; }
+    .quest-title { font-size:13px;font-weight:650;overflow-wrap:anywhere; }
+    .quest.done .quest-title { color:#92a0b4;text-decoration:line-through; }
+    .quest-meta { font-size:10px;color:var(--muted);margin-top:4px; }
+    .reward { color:var(--gold);font-size:11px;font-weight:750;white-space:nowrap; }
+    .delete { border:0;background:transparent;color:#8292aa;font-size:17px;padding:3px 5px; }
+    .empty { text-align:center;padding:24px 12px;color:var(--muted);font-size:13px; }
+    .form-grid { display:grid;grid-template-columns:1fr 125px;gap:9px; }
+    input,select { min-width:0;width:100%;background:#0d1522;color:var(--text);border:1px solid #34445c;border-radius:12px;padding:12px;outline:none; }
+    input:focus,select:focus { border-color:var(--cyan);box-shadow:0 0 0 3px #74d5d01c; }
+    .primary { border:0;background:linear-gradient(135deg,#e9c36e,#dca94c);color:#201a10;font-weight:800;border-radius:12px;padding:12px 15px; }
+    .secondary { border:1px solid #40516b;background:#1b293d;color:var(--text);border-radius:12px;padding:10px 12px;font-size:12px; }
+    .add-row { display:flex;gap:9px;margin-top:9px; }
+    .add-row .primary { flex:0 0 auto; }
+    .toolbar { display:flex;gap:8px;flex-wrap:wrap; }
+    .toolbar button { flex:1; }
+    .notice { font-size:11px;line-height:1.5;color:var(--muted);margin-top:10px; }
+    .achievement-list { display:flex;gap:8px;flex-wrap:wrap; }
+    .achievement { border:1px solid #4a4a40;background:#29291f;color:#e9d18f;border-radius:999px;padding:7px 10px;font-size:11px; }
+    .achievement.locked { border-color:#303c50;background:#172132;color:#7f8da3; }
+    .toast { position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#e8bd62;color:#211b10;padding:11px 15px;border-radius:999px;font-size:12px;font-weight:800;transition:.2s;box-shadow:0 8px 30px #0008; }
+    .toast.show { opacity:1;transform:translate(-50%,0); }
+    footer { text-align:center;color:#63728a;font-size:10px;margin-top:25px;line-height:1.6; }
+    @media(min-width:600px){ .shell{padding-top:32px}.hero{padding:24px}.level{font-size:42px} }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="sigil">⚔</div>
+        <div><h1>QUEST OS</h1><div class="subbrand">REAL LIFE. RPG RULES.</div></div>
+      </div>
+      <div class="date-pill" id="todayLabel"></div>
+    </header>
+
+    <section class="hero" aria-label="Player progress">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">Player profile</div>
+          <div class="level">LEVEL <span id="level">1</span></div>
+          <div class="rank" id="rank">Novice</div>
+        </div>
+        <div class="emblem">🛡️</div>
+      </div>
+      <div class="xp-row"><span>EXPERIENCE</span><strong><span id="xp">0</span> XP</strong></div>
+      <div class="bar"><span id="xpBar"></span></div>
+      <div class="next" id="xpNext">100 XP until Level 2</div>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><div class="n" id="doneCount">0</div><div class="l">Quests cleared</div></div>
+      <div class="stat"><div class="n" id="todayXp">0</div><div class="l">Today's XP</div></div>
+      <div class="stat"><div class="n" id="streak">0</div><div class="l">Day streak</div></div>
+    </section>
+
+    <div class="section-head"><h2>Today's quests</h2><span class="small" id="questCount">0 active</span></div>
+    <section class="panel">
+      <div class="quest-list" id="questList"></div>
+    </section>
+
+    <div class="section-head"><h2>Post a new quest</h2><span class="small">Choose your difficulty</span></div>
+    <section class="panel">
+      <form id="questForm">
+        <input id="taskInput" maxlength="90" placeholder="What needs to be done?" autocomplete="off" required>
+        <div class="add-row">
+          <select id="difficulty" aria-label="Quest difficulty">
+            <option value="10">Easy · 10 XP</option>
+            <option value="20" selected>Normal · 20 XP</option>
+            <option value="35">Hard · 35 XP</option>
+            <option value="50">Boss · 50 XP</option>
+          </select>
+          <button class="primary" type="submit">+ Add quest</button>
+        </div>
+      </form>
+      <div class="notice">Tip: make quests specific and finishable. “Study Physics” is vague. “Solve 15 current electricity questions” is a proper quest.</div>
+    </section>
+
+    <div class="section-head"><h2>Achievements</h2><span class="small">Earned in the field</span></div>
+    <section class="panel"><div class="achievement-list" id="achievements"></div></section>
+
+    <div class="section-head"><h2>Taskmaster sync</h2><span class="small">ChatGPT handoff</span></div>
+    <section class="panel">
+      <div class="toolbar">
+        <button class="secondary" id="copyReport">Copy daily report</button>
+        <button class="secondary" id="exportData">Export backup</button>
+        <button class="secondary" id="importButton">Import backup</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+      <div class="notice">Copy your daily report and paste it into our ChatGPT conversation. I'll use it to review your progress and help plan your next quests. This app does not automatically read or send our chats.</div>
+    </section>
+
+    <footer>QUEST OS · Version 0.1<br>Progress is saved on this device. Export a backup occasionally.</footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const KEY = "quest-os-save-v1";
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const dateLabel = new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  let state = load();
+
+  function fresh(){ return {xp:0, tasks:{}, createdAt:today(), lastActive:null}; }
+  function load(){
+    try { const raw=localStorage.getItem(KEY); return raw ? {...fresh(),...JSON.parse(raw)} : fresh(); }
+    catch { return fresh(); }
+  }
+  function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+  function tasksToday(){ return state.tasks[today()] || []; }
+  function setToday(list){ state.tasks[today()]=list; save(); render(); }
+  function totalCompleted(){ return Object.values(state.tasks).flat().filter(t=>t.done).length; }
+  function todayEarned(){ return tasksToday().filter(t=>t.done).reduce((s,t)=>s+t.xp,0); }
+  function levelInfo(xp){ const level=Math.floor(xp/100)+1; return {level,within:xp%100,rank:level>=20?"Mythic":level>=10?"Elite":level>=5?"Veteran":level>=3?"Adept":"Novice"}; }
+  function streakCount(){
+    const days=Object.keys(state.tasks).filter(d=>state.tasks[d].some(t=>t.done)).sort().reverse();
+    if(!days.length) return 0;
+    let cursor=new Date(days[0]+"T12:00:00"), count=0;
+    const activeToday=days[0]===today();
+    if(!activeToday) cursor.setDate(cursor.getDate()-1);
+    for(const d of days){
+      const key=cursor.toLocaleDateString("en-CA");
+      if(d!==key) break;
+      count++; cursor.setDate(cursor.getDate()-1);
+    }
+    return count;
+  }
+  function toast(msg){ const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800); }
+  function render(){
+    $("todayLabel").textContent=dateLabel;
+    const info=levelInfo(state.xp);
+    $("level").textContent=info.level; $("rank").textContent=info.rank;
+    $("xp").textContent=state.xp; $("xpBar").style.width=info.within+"%";
+    $("xpNext").textContent=(100-info.within)+" XP until Level "+(info.level+1);
+    $("doneCount").textContent=totalCompleted(); $("todayXp").textContent=todayEarned(); $("streak").textContent=streakCount();
+    const list=tasksToday(); $("questCount").textContent=list.filter(t=>!t.done).length+" active";
+    const root=$("questList"); root.innerHTML="";
+    if(!list.length){ root.innerHTML='<div class="empty">No quests on the board yet.<br>Add one above and begin your run.</div>'; }
+    list.forEach(task=>{
+      const row=document.createElement("div"); row.className="quest"+(task.done?" done":"");
+      const check=document.createElement("button");check.className="check";check.type="button";check.textContent=task.done?"✓":"";
+      check.setAttribute("aria-label",task.done?"Mark quest incomplete":"Complete quest");
+      check.addEventListener("click",()=>toggleTask(task.id));
+      const main=document.createElement("div");main.className="quest-main";
+      const title=document.createElement("div");title.className="quest-title";title.textContent=task.title;
+      const meta=document.createElement("div");meta.className="quest-meta";meta.textContent=task.done?"Quest cleared":task.difficulty+" difficulty";
+      main.append(title,meta);
+      const reward=document.createElement("div");reward.className="reward";reward.textContent="+"+task.xp+" XP";
+      const del=document.createElement("button");del.className="delete";del.type="button";del.textContent="×";del.setAttribute("aria-label","Delete quest");
+      del.addEventListener("click",()=>deleteTask(task.id));
+      row.append(check,main,reward,del);root.append(row);
+    });
+    const badges=[
+      ["First blood",totalCompleted()>=1],
+      ["Getting started",totalCompleted()>=5],
+      ["Tenacity",totalCompleted()>=10],
+      ["Level 5",info.level>=5],
+      ["Seven-day run",streakCount()>=7]
+    ];
+    $("achievements").innerHTML="";
+    badges.forEach(([name,earned])=>{const b=document.createElement("span");b.className="achievement"+(earned?"":" locked");b.textContent=(earned?"✦ ":"◇ ")+name;$("achievements").append(b);});
+  }
+  function toggleTask(id){
+    const list=tasksToday();const task=list.find(t=>t.id===id);if(!task)return;
+    task.done=!task.done;state.xp=Math.max(0,state.xp+(task.done?task.xp:-task.xp));
+    if(task.done) toast("Quest cleared · +"+task.xp+" XP");
+    else toast("Quest reopened · XP returned");
+    setToday(list);
+  }
+  function deleteTask(id){
+    const list=tasksToday();const task=list.find(t=>t.id===id);if(!task)return;
+    if(task.done) state.xp=Math.max(0,state.xp-task.xp);
+    setToday(list.filter(t=>t.id!==id));toast("Quest removed");
+  }
+  $("questForm").addEventListener("submit",e=>{
+    e.preventDefault();const title=$("taskInput").value.trim();if(!title)return;
+    const xp=Number($("difficulty").value),difficulty=({10:"Easy",20:"Normal",35:"Hard",50:"Boss"})[xp];
+    const list=tasksToday();list.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),title,xp,difficulty,done:false,created:today()});
+    $("taskInput").value="";setToday(list);toast("New quest accepted");
+  });
+  function report(){
+    const list=tasksToday(),done=list.filter(t=>t.done),pending=list.filter(t=>!t.done),info=levelInfo(state.xp);
+    return `QUEST OS DAILY REPORT\nDate: ${today()}\nLevel: ${info.level} (${info.rank})\nTotal XP: ${state.xp} / ${info.level*100}\nToday's XP earned: ${todayEarned()}\nStreak: ${streakCount()} days\n\nCOMPLETED (${done.length})\n${done.map(t=>`- ${t.title} (+${t.xp} XP)`).join("\n")||"- None"}\n\nPENDING (${pending.length})\n${pending.map(t=>`- ${t.title} (${t.xp} XP, ${t.difficulty})`).join("\n")||"- None"}\n\nTaskmaster: Review my progress, identify what went well, and help me set tomorrow's quests.`;
+  }
+  $("copyReport").addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(report());toast("Report copied. Paste it into ChatGPT.");}
+    catch{const t=document.createElement("textarea");t.value=report();document.body.append(t);t.select();document.execCommand("copy");t.remove();toast("Report copied.");}
+  });
+  $("exportData").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="quest-os-backup.json";a.click();URL.revokeObjectURL(url);toast("Backup exported");
+  });
+  $("importButton").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{const parsed=JSON.parse(await file.text());if(typeof parsed.xp!=="number"||!parsed.tasks)throw Error();state={...fresh(),...parsed};save();render();toast("Backup restored");}
+    catch{toast("That backup file is not valid");}
+    e.target.value="";
+  });
+  render();
+  if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+})();
+</script>
+</body>
+</html>
