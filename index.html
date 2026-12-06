@@ -240,11 +240,30 @@
     badges.forEach(([name,earned])=>{const b=document.createElement("span");b.className="achievement"+(earned?"":" locked");b.textContent=(earned?"✦ ":"◇ ")+name;$("achievements").append(b);});
   }
   function toggleTask(id){
-    const list=tasksToday();const task=list.find(t=>t.id===id);if(!task)return;
-    task.done=!task.done;state.xp=Math.max(0,state.xp+(task.done?task.xp:-task.xp));
-    if(task.done) toast("Quest cleared · +"+task.xp+" XP");
-    else toast("Quest reopened · XP returned");
+    const list = tasksToday();
+    const task = list.find(t => t.id === id);
+    if(!task) return;
+
+    task.done = !task.done;
+    state.xp = Math.max(0, state.xp + (task.done ? task.xp : -task.xp));
+
+    if(task.done){
+        state.history.push({
+            id: task.id,
+            date: today(),
+            title: task.title,
+            xp: task.xp
+        });
+        toast("Quest cleared · +" + task.xp + " XP");
+    } else {
+        state.history = state.history.filter(
+            h => !(h.id === task.id && h.date === today())
+        );
+        toast("Quest reopened · XP returned");
+    }
+
     setToday(list);
+  }
   }
   function deleteTask(id){
     const list=tasksToday();const task=list.find(t=>t.id===id);if(!task)return;
