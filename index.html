@@ -229,6 +229,7 @@
     $("xpNext").textContent=(100-info.within)+" XP until Level "+(info.level+1);
     $("doneCount").textContent=totalCompleted(); $("todayXp").textContent=todayEarned(); $("streak").textContent=streakCount();
     const list=tasksToday(); $("questCount").textContent=list.filter(t=>!t.done).length+" active";
+    console.log("QUEST DEBUG", state.tasks, tasksToday(), state.history);
     const root=$("questList"); root.innerHTML="";
     if(!list.length){ root.innerHTML='<div class="empty">No quests on the board yet.<br>Add one above and begin your run.</div>'; }
     list.forEach(task=>{
