@@ -292,7 +292,7 @@
     $("taskInput").value="";setToday(list);toast("New quest accepted");
   });
   function report(){
-    const list=tasksToday(),done=list.filter(t=>t.done),pending=list.filter(t=>!t.done),info=levelInfo(state.xp);
+    const list=tasksToday(),done=(state.history||[]).filter(t=>t.date===today()),pending=list.filter(t=>!t.done),info=levelInfo(state.xp);
     return `QUEST OS DAILY REPORT\nDate: ${today()}\nLevel: ${info.level} (${info.rank})\nTotal XP: ${state.xp} / ${info.level*100}\nToday's XP earned: ${todayEarned()}\nStreak: ${streakCount()} days\n\nCOMPLETED (${done.length})\n${done.map(t=>`- ${t.title} (+${t.xp} XP)`).join("\n")||"- None"}\n\nPENDING (${pending.length})\n${pending.map(t=>`- ${t.title} (${t.xp} XP, ${t.difficulty})`).join("\n")||"- None"}\n\nTaskmaster: Review my progress, identify what went well, and help me set tomorrow's quests.`;
   }
   $("copyReport").addEventListener("click",async()=>{
