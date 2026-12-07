@@ -153,31 +153,63 @@
   const today = () => new Date().toLocaleDateString("en-CA");
   const dateLabel = new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
   let state = load();
-
-  function fresh(){ return {xp:0, tasks:{}, createdAt:today(), lastActive:null}; }
+  function fresh(){
+  return {
+    xp: 0,
+    tasks: {},
+    history: {},
+    createdAt: today(),
+    lastActive: null
+  };
+}
   function load(){
-    try { const raw=localStorage.getItem(KEY); return raw ? {...fresh(),...JSON.parse(raw)} : fresh(); }
-    catch { return fresh(); }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return fresh();
+    const data = {...fresh(), ...JSON.parse(raw)};
+    // Migrate existing completed quests only if history doesn't exist.
+    if(!data.history){
+      data.history = {};
+      for(const [date, tasks] of Object.entries(data.tasks)){
+        const completed = tasks.filter(t => t.done);
+        data.history[date] = {
+          xp: completed.reduce((sum, t) => sum + t.xp, 0),
+          completed: completed.length
+        };
+      }
+    }
+    return data;
+  } catch {
+    return fresh();
+  }
   }
   function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
   function tasksToday(){ return state.tasks[today()] || []; }
   function setToday(list){ state.tasks[today()]=list; save(); render(); }
-  function totalCompleted(){ return Object.values(state.tasks).flat().filter(t=>t.done).length; }
-  function todayEarned(){ return tasksToday().filter(t=>t.done).reduce((s,t)=>s+t.xp,0); }
   function levelInfo(xp){ const level=Math.floor(xp/100)+1; return {level,within:xp%100,rank:level>=20?"Mythic":level>=10?"Elite":level>=5?"Veteran":level>=3?"Adept":"Novice"}; }
-  function streakCount(){
-    const days=Object.keys(state.tasks).filter(d=>state.tasks[d].some(t=>t.done)).sort().reverse();
-    if(!days.length) return 0;
-    let cursor=new Date(days[0]+"T12:00:00"), count=0;
-    const activeToday=days[0]===today();
-    if(!activeToday) cursor.setDate(cursor.getDate()-1);
-    for(const d of days){
-      const key=cursor.toLocaleDateString("en-CA");
-      if(d!==key) break;
-      count++; cursor.setDate(cursor.getDate()-1);
-    }
-    return count;
+  function totalCompleted(){
+  return Object.values(state.history)
+    .reduce((sum, day) => sum + day.completed, 0);
+}
+function todayEarned(){
+  return state.history[today()]?.xp || 0;
+}
+function streakCount(){
+  const days = Object.keys(state.history)
+    .filter(d => state.history[d].completed > 0)
+    .sort()
+    .reverse();
+  if(!days.length) return 0;
+  let cursor = new Date(days[0] + "T12:00:00");
+  let count = 0;
+  if(days[0] !== today()) cursor.setDate(cursor.getDate() - 1);
+  for(const d of days){
+    if(d !== cursor.toLocaleDateString("en-CA")) break;
+    count++;
+    cursor.setDate(cursor.getDate() - 1);
   }
+  return count;
+}
   function toast(msg){ const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800); }
   function render(){
     $("todayLabel").textContent=dateLabel;
@@ -214,21 +246,29 @@
     badges.forEach(([name,earned])=>{const b=document.createElement("span");b.className="achievement"+(earned?"":" locked");b.textContent=(earned?"✦ ":"◇ ")+name;$("achievements").append(b);});
   }
   function toggleTask(id){
-    const list=tasksToday();const task=list.find(t=>t.id===id);if(!task)return;
-    task.done=!task.done;state.xp=Math.max(0,state.xp+(task.done?task.xp:-task.xp));
-    if(task.done) toast("Quest cleared · +"+task.xp+" XP");
-    else toast("Quest reopened · XP returned");
-    setToday(list);
-  }
-function deleteTask(id){
   const list = tasksToday();
   const task = list.find(t => t.id === id);
   if(!task) return;
-
-  // Keep earned XP even when a completed quest is deleted.
+  task.done = !task.done;
+  const delta = task.done ? task.xp : -task.xp;
+  state.xp = Math.max(0, state.xp + delta);
+  const date = today();
+  if(!state.history[date]){
+    state.history[date] = {xp: 0, completed: 0};
+  }
+  state.history[date].xp += delta;
+  state.history[date].completed += task.done ? 1 : -1;
+  if(task.done) toast("Quest cleared · +" + task.xp + " XP");
+  else toast("Quest reopened · XP returned");
+  setToday(list);
+  }
+  function deleteTask(id){
+  const list = tasksToday();
+  const task = list.find(t => t.id === id);
+  if(!task) return;
   setToday(list.filter(t => t.id !== id));
-  toast("Quest removed · XP preserved");
-}
+  toast("Quest removed · Progress preserved");
+  }
   $("questForm").addEventListener("submit",e=>{
     e.preventDefault();const title=$("taskInput").value.trim();if(!title)return;
     const xp=Number($("difficulty").value),difficulty=({10:"Easy",20:"Normal",35:"Hard",50:"Boss"})[xp];
