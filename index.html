@@ -158,6 +158,8 @@
     xp: 0,
     tasks: {},
     history: {},
+    routines: [],
+    routineGenerated: {},
     createdAt: today(),
     lastActive: null
   };
@@ -211,6 +213,61 @@ function streakCount(){
   return count;
 }
   function toast(msg){ const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800); }
+  function ensureRoutineTasks(){
+  const date = today();
+  if(state.routineGenerated[date]) return;
+  if(!state.tasks[date]) state.tasks[date] = [];
+  state.routines.forEach(routine => {
+    state.tasks[date].push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()),
+      title: routine.title,
+      xp: routine.xp,
+      difficulty: routine.difficulty,
+      done: false,
+      created: date,
+      routineId: routine.id
+    });
+  });
+  state.routineGenerated[date] = true;
+  save();
+}
+window.QUESTOS = {
+  getRoutines: () => state.routines,
+  addRoutine(title, xp){
+    const difficulty = ({10:"Easy",20:"Normal",35:"Hard",50:"Boss"})[xp];
+    const routine = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()),
+      title,
+      xp,
+      difficulty
+    };
+    state.routines.push(routine);
+    const date = today();
+    if(!state.tasks[date]) state.tasks[date] = [];
+    state.tasks[date].push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()),
+      title,
+      xp,
+      difficulty,
+      done: false,
+      created: date,
+      routineId: routine.id
+    });
+    state.routineGenerated[date] = true;
+    save();
+    render();
+  },
+  removeRoutine(id){
+    state.routines = state.routines.filter(r => r.id !== id);
+    save();
+    render();
+  },
+  refresh(){
+    ensureRoutineTasks();
+    render();
+  }
+};
+ensureRoutineTasks();
   function render(){
     $("todayLabel").textContent=dateLabel;
     const info=levelInfo(state.xp);
@@ -298,5 +355,6 @@ function streakCount(){
   if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 })();
 </script>
+  <script src="./routine.js"></script>
 </body>
 </html>
