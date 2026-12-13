@@ -160,6 +160,7 @@
     history: {},
     routines: [],
     routineGenerated: {},
+    superBossQuests: [],
     createdAt: today(),
     lastActive: null
   };
@@ -262,6 +263,39 @@ window.QUESTOS = {
     save();
     render();
   },
+  getSuperBossQuests: () => state.superBossQuests,
+  addSuperBoss(title, xp){
+    if(!title || !Number.isInteger(xp) || xp < 1 || xp > 10000) return false;
+    state.superBossQuests.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()),
+      title,
+      xp,
+      done: false,
+      created: today()
+    });
+    save();
+    render();
+    return true;
+  },
+  completeSuperBoss(id){
+    const quest = state.superBossQuests.find(q => q.id === id);
+    if(!quest || quest.done) return;
+    quest.done = true;
+    state.xp += quest.xp;
+    const date = today();
+    if(!state.history[date]){
+      state.history[date] = {xp: 0, completed: 0};
+    }
+    state.history[date].xp += quest.xp;
+    state.history[date].completed += 1;
+    save();
+    render();
+    toast("SUPER BOSS DEFEATED · +" + quest.xp + " XP");
+  },
+  deleteSuperBoss(id){
+    state.superBossQuests = state.superBossQuests.filter(q => q.id !== id);
+    save();
+  },
   refresh(){
     ensureRoutineTasks();
     render();
@@ -356,5 +390,6 @@ ensureRoutineTasks();
 })();
 </script>
   <script src="./routine.js"></script>
+  <script src="./superboss.js"></script>
 </body>
 </html>
